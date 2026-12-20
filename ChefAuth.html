@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chef Sign In | BMKitchen · T-POT</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#FFFBF5; --ink:#5D4037; --line:#E4DAD1; --soft:#F5EFE6;
+  --brand:#A1887F; --brand-dark:#8D6E63; --side:#2D1B15;
+  --ok:#2E7D32; --danger:#C62828;
+}
+body{background:var(--bg);color:var(--ink);font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+  min-height:100vh;display:grid;place-items:center;padding:24px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;width:100%;max-width:420px;
+  padding:32px;box-shadow:0 12px 34px rgba(93,64,55,.16)}
+.brand{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:6px}
+.brand i{font-size:1.6rem;color:var(--brand)}
+.brand span{font-size:1.3rem;font-weight:800;color:var(--brand-dark)}
+.ws{text-align:center;font-size:.72rem;letter-spacing:2px;text-transform:uppercase;
+  color:var(--brand);margin-bottom:18px}
+h1{font-size:1.25rem;text-align:center;color:var(--brand-dark);margin-bottom:6px}
+.sub{text-align:center;font-size:.86rem;color:#9E8C84;margin-bottom:22px}
+.tabs{display:flex;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:22px}
+.tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;
+  font-weight:600;color:var(--brand-dark);font-size:.9rem;cursor:pointer}
+.tabs button.active{background:#fff;box-shadow:0 2px 8px rgba(93,64,55,.12)}
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:600;color:var(--brand-dark);margin-bottom:6px;font-size:.84rem}
+.input{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;
+  font:inherit;background:#fff;color:inherit}
+.input:focus{outline:2px solid rgba(161,136,127,.3);border-color:var(--brand)}
+.btn{width:100%;padding:13px;border:0;border-radius:10px;font-weight:700;font-size:.95rem;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--brand-dark);color:#fff;transition:background .15s;margin-top:6px}
+.btn:hover:not(:disabled){background:#4E342E}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.msg{margin-top:14px;font-size:.86rem;text-align:center;font-weight:600;min-height:20px}
+.msg.error{color:var(--danger)}
+.msg.ok{color:var(--ok)}
+.foot{text-align:center;font-size:.78rem;color:#9E8C84;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand"><i class="fas fa-utensils"></i><span>BMKitchen</span></div>
+  <div class="ws">T-POT Workspace</div>
+  <h1 id="authTitle">Chef Sign In</h1>
+  <div class="sub" id="authSub">Sign in to manage BMKitchen</div>
+
+  <div class="tabs">
+    <button id="tabSignIn" class="active" type="button">Sign In</button>
+    <button id="tabSignUp" type="button">Sign Up</button>
+  </div>
+
+  <form id="authForm" novalidate>
+    <div class="field" id="nameField" hidden>
+      <label for="fName">Full Name *</label>
+      <input class="input" id="fName" placeholder="e.g. Chef Amina Bello">
+    </div>
+    <div class="field">
+      <label for="fEmail">Email *</label>
+      <input class="input" id="fEmail" type="email" autocomplete="email" required placeholder="you@example.com">
+    </div>
+    <div class="field">
+      <label for="fPassword">Password *</label>
+      <input class="input" id="fPassword" type="password" autocomplete="current-password" required placeholder="At least 6 characters">
+    </div>
+    <div class="field" id="confirmField" hidden>
+      <label for="fConfirm">Confirm Password *</label>
+      <input class="input" id="fConfirm" type="password" autocomplete="new-password">
+    </div>
+    <button class="btn" type="submit" id="submitBtn">
+      <i class="fas fa-right-to-bracket"></i> Sign In
+    </button>
+    <div class="msg" id="msg"></div>
+  </form>
+
+  <div class="foot">By signing in you agree to BMKitchen · T-POT terms.</div>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDRKWldl8_NSAek4na-H-SQWjUBrxt26iI",
+  authDomain: "tpot.com.ng",
+  projectId: "t-pot-60c3d",
+  storageBucket: "t-pot-60c3d.firebasestorage.app",
+  messagingSenderId: "272048176539",
+  appId: "1:272048176539:web:d73d09a39171c8ef12753e"
+};
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db   = firebase.firestore();
+const FV   = firebase.firestore.FieldValue;
+
+const KITCHEN_ID = 'BMKitchen';
+const WORKSPACE  = 'T-POT';
+
+const $ = s => document.querySelector(s);
+let mode = 'signin';
+
+/* If already signed in, go straight to dashboard */
+auth.onAuthStateChanged(user => {
+  if (user) window.location.replace('Chief Cook Dashboard T-POT Kitchen.html');
+});
+
+function setMode(next) {
+  mode = next;
+  const isSignUp = mode === 'signup';
+  $('#authTitle').textContent = isSignUp ? 'Chef Sign Up' : 'Chef Sign In';
+  $('#authSub').textContent  = isSignUp
+    ? 'Create your BMKitchen account'
+    : 'Sign in to manage BMKitchen';
+  $('#tabSignIn').classList.toggle('active', !isSignUp);
+  $('#tabSignUp').classList.toggle('active',  isSignUp);
+  $('#nameField').hidden    = !isSignUp;
+  $('#confirmField').hidden = !isSignUp;
+  $('#fPassword').autocomplete = isSignUp ? 'new-password' : 'current-password';
+  $('#submitBtn').innerHTML = isSignUp
+    ? '<i class="fas fa-user-plus"></i> Create Account'
+    : '<i class="fas fa-right-to-bracket"></i> Sign In';
+  setMsg('');
+}
+
+$('#tabSignIn').addEventListener('click', () => setMode('signin'));
+$('#tabSignUp').addEventListener('click', () => setMode('signup'));
+
+function setMsg(text, kind = '') {
+  const el = $('#msg');
+  el.textContent = text;
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+function friendlyAuthError(err) {
+  const code = err?.code || '';
+  if (code.includes('email-already-in-use')) return 'That email is already registered. Try signing in.';
+  if (code.includes('invalid-email'))       return 'That email address looks invalid.';
+  if (code.includes('weak-password'))       return 'Password should be at least 6 characters.';
+  if (code.includes('user-not-found'))      return 'No account found for that email.';
+  if (code.includes('wrong-password'))      return 'Incorrect password.';
+  if (code.includes('invalid-credential'))  return 'Incorrect email or password.';
+  if (code.includes('too-many-requests'))   return 'Too many attempts. Try again later.';
+  return err?.message || 'Something went wrong.';
+}
+
+$('#authForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#fEmail').value.trim().toLowerCase();
+  const pass  = $('#fPassword').value;
+  if (!email || !pass) return setMsg('Email and password are required.', 'error');
+
+  const btn = $('#submitBtn');
+  btn.disabled = true;
+
+  try {
+    if (mode === 'signup') {
+      const name = $('#fName').value.trim();
+      const confirm = $('#fConfirm').value;
+      if (!name) return setMsg('Full name is required.', 'error');
+      if (pass.length < 6) return setMsg('Password must be at least 6 characters.', 'error');
+      if (pass !== confirm) return setMsg('Passwords do not match.', 'error');
+
+      setMsg('Creating account…');
+      const cred = await auth.createUserWithEmailAndPassword(email, pass);
+      const uid = cred.user.uid;
+
+      await db.collection('staffProfiles').doc(uid).set({
+        name: name,
+        email: email,
+        kitchenId: KITCHEN_ID,
+        workspace: WORKSPACE,
+        role: 'Chief Cook · BMKitchen',
+        emoji: '👨‍🍳',
+        shift: '6:00 — 16:00',
+        ext: 'Ext. 204',
+        bio: 'Head of BMKitchen. I plan the weekly meal rotation, keep the menu fresh, and make sure every student eats well — even on a tight budget.',
+        createdAt: FV.serverTimestamp(),
+        updatedAt: FV.serverTimestamp()
+      });
+
+      await cred.user.updateProfile({ displayName: name });
+      setMsg('Account created! Redirecting…', 'ok');
+    } else {
+      setMsg('Signing in…');
+      await auth.signInWithEmailAndPassword(email, pass);
+      setMsg('Signed in! Redirecting…', 'ok');
+    }
+  } catch (err) {
+    console.error(err);
+    setMsg(friendlyAuthError(err), 'error');
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMKitchen Dashboard | T-POT</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#FFFBF5; --ink:#5D4037; --line:#E4DAD1; --soft:#F5EFE6;
+  --brand:#A1887F; --brand-dark:#8D6E63; --side:#2D1B15;
+  --ok:#2E7D32; --danger:#C62828; --gold:#C9A227;
+}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;font-size:15px}
+button{font:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none}
+
+/* ---------- Sidebar ---------- */
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:252px;background:var(--side);
+  color:#FFFBF5;padding:22px 14px;overflow-y:auto;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px 18px;margin-bottom:12px;
+  border-bottom:1px solid rgba(255,251,245,.15);font-weight:700}
+.brand i{font-size:1.35rem;color:var(--brand)}
+.nav-label{padding:16px 12px 6px;font-size:.68rem;letter-spacing:.12em;
+  text-transform:uppercase;opacity:.45}
+.nav-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;
+  border:0;border-radius:10px;background:transparent;color:inherit;text-align:left;
+  font-size:.92rem;transition:background .15s}
+.nav-item i{width:20px;text-align:center;flex:none}
+.nav-item:hover{background:rgba(255,251,245,.08)}
+.nav-item.active{background:var(--brand);color:#fff;font-weight:600}
+.nav-signout{margin-top:auto;color:#FFCDD2}
+.nav-signout:hover{background:rgba(255,205,210,.12)}
+
+/* ---------- Main ---------- */
+.main{margin-left:252px;padding:26px 30px 80px;max-width:1300px}
+
+/* ---------- Hero ---------- */
+.hero{background:linear-gradient(135deg,#8D6E63,#5D4037);color:#fff;border-radius:20px;
+  padding:26px;display:flex;gap:22px;align-items:center;flex-wrap:wrap;
+  box-shadow:0 8px 26px rgba(93,64,55,.22);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;
+  background:rgba(255,255,255,.06);border-radius:50%}
+.avatar{width:92px;height:92px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-size:2.6rem;background:rgba(255,255,255,.15);border:3px solid rgba(255,255,255,.35)}
+.hero-info{flex:1;min-width:220px;position:relative;z-index:1}
+.hero-info h1{font-size:1.5rem;margin-bottom:4px}
+.hero-info .role{font-size:.9rem;opacity:.85;margin-bottom:10px}
+.hero-info .bio{font-size:.9rem;line-height:1.55;opacity:.92;max-width:640px}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.badge{background:rgba(255,255,255,.18);border-radius:999px;padding:5px 13px;
+  font-size:.76rem;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.badge.gold{background:rgba(201,162,39,.28);color:#FFE9A8}
+.hero-actions{position:relative;z-index:1;display:flex;gap:10px;flex-wrap:wrap}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:10px;padding:11px 18px;font-weight:600;border:1px solid transparent;
+  transition:background .15s;white-space:nowrap}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn-primary{background:var(--brand-dark);color:#fff}
+.btn-primary:hover:not(:disabled){background:#4E342E}
+.btn-ghost{background:var(--soft);border-color:var(--line);color:var(--brand-dark)}
+.btn-ghost:hover{background:#E9DFD5}
+.btn-white{background:#fff;color:var(--brand-dark)}
+.btn-white:hover{background:#F3EAE3}
+.btn-danger{background:#FFF0F0;border-color:#F3C9C9;color:var(--danger)}
+.btn-danger:hover{background:#FBDADA}
+.btn-sm{padding:8px 13px;font-size:.84rem;border-radius:8px}
+
+/* ---------- Stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin:22px 0 28px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.stat b{display:block;font-size:1.55rem;color:var(--brand-dark);line-height:1.15}
+.stat span{font-size:.83rem;color:#8D6E63}
+
+/* ---------- Toolbar ---------- */
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;
+  flex-wrap:wrap;margin-bottom:18px}
+.toolbar h2{font-size:1.12rem;color:var(--brand-dark)}
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+  border-radius:10px;padding:0 12px;height:42px;min-width:210px}
+.search i{color:var(--brand)}
+.search input{border:0;outline:0;background:none;font:inherit;color:inherit;width:100%}
+
+/* ---------- Forms ---------- */
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{margin-bottom:16px}
+.field.full{grid-column:1/-1}
+.field label{display:block;font-weight:600;color:var(--brand-dark);margin-bottom:7px;font-size:.85rem}
+.input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;
+  font:inherit;background:#fff;color:inherit}
+.input:focus{outline:2px solid rgba(161,136,127,.3);border-color:var(--brand)}
+textarea.input{resize:vertical;min-height:80px}
+.hint{font-size:.78rem;color:#9E8C84;margin-top:6px}
+
+/* ---------- Image Upload ---------- */
+.image-panel{grid-column:1/-1;border:1px dashed var(--line);border-radius:12px;
+  padding:16px;background:var(--soft)}
+.image-panel .row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.image-preview{width:120px;height:90px;border-radius:8px;background:#fff center/cover no-repeat;
+  flex:none;border:1px solid var(--line);display:grid;place-items:center;
+  color:var(--brand);font-size:.8rem;text-align:center;padding:6px}
+.image-controls{flex:1;min-width:220px}
+.image-controls .tab-row{display:flex;gap:8px;margin-bottom:10px}
+.tab-row .toggle{padding:6px 14px;border-radius:20px;border:1px solid var(--line);
+  background:#fff;color:var(--brand-dark);font-size:.85rem;cursor:pointer;font-weight:600}
+.tab-row .toggle.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+.file-drop{display:block;padding:12px;border:1px dashed var(--brand);border-radius:8px;
+  background:#fff;text-align:center;color:var(--brand-dark);cursor:pointer;
+  font-size:.9rem;margin-bottom:8px}
+.file-drop.dragover{background:var(--soft)}
+.file-drop input{display:none}
+.upload-status{font-size:.85rem;margin-top:8px;color:var(--brand-dark)}
+.upload-status.error{color:var(--danger);font-weight:600}
+.upload-status.ok{color:var(--ok);font-weight:600}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;
+  margin-top:8px;display:none}
+.progress>div{height:100%;width:0;background:var(--brand);transition:width .2s ease}
+.progress.active{display:block}
+
+/* ---------- Star rating ---------- */
+.star-rating{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.star-rating .star{font-size:1.5rem;cursor:pointer;color:#D7CCC8;
+  transition:color .15s,transform .15s;user-select:none}
+.star-rating .star:hover{transform:scale(1.15)}
+.star-rating .star.filled{color:#FFC107}
+.star-clear{font-size:.75rem;color:#A1887F;background:none;border:none;
+  cursor:pointer;text-decoration:underline;margin-left:6px}
+.star-readout{font-size:.9rem;color:#8D6E63;margin-left:8px;font-weight:600}
+
+/* ---------- Days ---------- */
+.days-group{display:flex;flex-wrap:wrap;gap:12px;padding:6px 0}
+.days-group label{display:flex;align-items:center;gap:5px;font-weight:normal;cursor:pointer}
+.days-group input{width:auto;margin:0}
+
+/* ---------- Tables ---------- */
+.table-wrap{background:#fff;border:1px solid var(--line);border-radius:16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{padding:12px 14px;text-align:left;font-size:.88rem;vertical-align:middle}
+th{background:var(--soft);color:var(--brand-dark);font-size:.76rem;
+  text-transform:uppercase;letter-spacing:.06em}
+tbody tr{border-top:1px solid var(--line)}
+tbody tr.today{background:#FFF7E6}
+tbody tr.today td:first-child{font-weight:700;color:var(--brand-dark)}
+.day-cell{white-space:nowrap;font-weight:600;color:var(--brand-dark)}
+.rot-select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+  font:inherit;font-size:.85rem;background:#fff;color:inherit;min-width:150px}
+.rot-select:focus{outline:2px solid rgba(161,136,127,.3);border-color:var(--brand)}
+.rot-select.filled{background:#F3FBF4;border-color:#C8E6C9}
+.sticky-bar{display:flex;justify-content:space-between;align-items:center;gap:14px;
+  flex-wrap:wrap;margin-top:18px}
+.stars-cell{color:#FFC107;font-size:.9rem;white-space:nowrap}
+.stars-cell .none{color:#A1887F;font-style:italic}
+.remark-cell{font-size:.82rem;color:#6D4C41;max-width:220px}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:700}
+.pill-paid{background:#E8F5E9;color:#2E7D32}
+.pill-open{background:#FFF3E0;color:#E65100}
+.pill-nosales{background:#ECEFF1;color:#546E7A}
+.commission-amt{color:#2E7D32;font-weight:800}
+.muted{color:#A1887F;font-size:.78rem}
+
+/* ---------- Empty ---------- */
+.empty{text-align:center;padding:40px 20px;color:var(--brand);
+  background:#fff;border:1px dashed var(--line);border-radius:14px}
+.empty i{font-size:1.7rem;display:block;margin-bottom:10px}
+
+/* ---------- Modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(45,27,21,.66);display:flex;
+  align-items:center;justify-content:center;padding:20px;z-index:1000;
+  opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+.overlay.open{opacity:1;visibility:visible}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:640px;max-height:88vh;
+  overflow-y:auto;padding:26px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:16px;
+  padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.modal-head h2{font-size:1.12rem;color:var(--brand-dark)}
+.x-btn{background:none;border:0;font-size:1.4rem;color:var(--brand);line-height:1}
+
+/* ---------- Toast ---------- */
+.toast{position:fixed;bottom:26px;right:26px;background:var(--ok);color:#fff;
+  padding:14px 22px;border-radius:11px;font-weight:600;z-index:1100;opacity:0;
+  transform:translateY(12px);transition:opacity .25s,transform .25s;
+  pointer-events:none;max-width:340px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.error{background:var(--danger)}
+
+/* ---------- Commission ---------- */
+.comm-hero{background:linear-gradient(135deg,#8D6E63,#5D4037);color:#fff;border-radius:20px;
+  padding:26px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;
+  gap:20px;box-shadow:0 8px 26px rgba(93,64,55,.22);margin-bottom:20px}
+.comm-hero .label{font-size:.8rem;letter-spacing:2px;opacity:.85;text-transform:uppercase}
+.comm-hero .amount{font-size:2.8rem;font-weight:900;color:#FFD700;line-height:1.1;margin-top:6px}
+.comm-hero .sub{font-size:.85rem;opacity:.85;margin-top:6px}
+.comm-hero .actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn-withdraw{background:#FFD700;color:#5D4037;border:none;padding:14px 24px;
+  border-radius:14px;font-weight:800;font-size:1rem;cursor:pointer;display:inline-flex;
+  align-items:center;gap:8px;transition:.2s;box-shadow:0 6px 18px rgba(255,215,0,.3)}
+.btn-withdraw:hover:not(:disabled){background:#FFC107;transform:translateY(-2px)}
+.btn-withdraw:disabled{background:#BDBDBD;color:#757575;cursor:not-allowed;box-shadow:none}
+.btn-refresh-hero{background:rgba(255,255,255,.15);color:#fff;
+  border:1px solid rgba(255,255,255,.35);padding:14px 20px;border-radius:14px;
+  font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.2s}
+.btn-refresh-hero:hover{background:rgba(255,255,255,.25)}
+.comm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:14px;margin-bottom:20px}
+.comm-stat{background:#fff;padding:16px 18px;border-radius:14px;
+  box-shadow:0 6px 18px rgba(141,110,99,.1);border:1px solid var(--line)}
+.comm-stat .lbl{font-size:.72rem;color:#8D6E63;letter-spacing:.5px;text-transform:uppercase}
+.comm-stat .num{font-size:1.45rem;font-weight:800;color:#8D6E63;margin-top:4px}
+.comm-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.comm-tab{padding:9px 18px;border-radius:30px;border:1px solid var(--line);
+  background:var(--soft);color:var(--brand-dark);font-weight:600;cursor:pointer;
+  font-size:.86rem;transition:.2s}
+.comm-tab.active{background:var(--brand-dark);color:#fff;border-color:var(--brand-dark)}
+.comm-tab:hover:not(.active){background:#E9DFD5}
+.note-bar{background:#E3F2FD;border:1px solid #90CAF9;border-radius:12px;
+  padding:12px 16px;margin-bottom:18px;font-size:.85rem;color:#1565C0;
+  display:flex;align-items:center;gap:10px}
+
+/* ---------- Orders ---------- */
+.orders-grid{display:grid;gap:16px}
+.order-card{background:#FFFBF5;border:1px solid var(--line);border-radius:14px;
+  padding:18px;display:flex;flex-direction:column;gap:12px;transition:.2s}
+.order-card:hover{box-shadow:0 6px 18px rgba(141,110,99,.12)}
+.order-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.order-item{display:flex;align-items:center;gap:12px;flex:1;min-width:200px}
+.order-thumb{width:56px;height:56px;border-radius:10px;background:#D7CCC8 center/cover no-repeat;
+  border:1px solid var(--line);flex:none}
+.order-title{font-weight:800;color:var(--ink);font-size:1.05rem}
+.order-sub{font-size:.8rem;color:var(--brand);margin-top:2px}
+.order-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:8px 18px;font-size:.86rem}
+.order-meta .row{display:flex;gap:6px;align-items:center}
+.order-meta .k{color:var(--brand);font-weight:600}
+.order-meta .v{color:var(--ink);font-weight:700;word-break:break-word}
+.order-meta .v.ref{font-family:monospace;color:var(--brand-dark);background:var(--soft);
+  padding:2px 6px;border-radius:5px;font-size:.8rem}
+.status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;
+  border-radius:20px;font-size:.72rem;font-weight:800;letter-spacing:.3px;
+  text-transform:uppercase;white-space:nowrap;flex:none}
+.pill-pending{background:#FFF3E0;color:#E65100;border:1px solid #FFCC80}
+.pill-approved{background:#E8F5E9;color:#2E7D32;border:1px solid #C8E6C9}
+.pill-paid{background:#E3F2FD;color:#1565C0;border:1px solid #90CAF9}
+.pill-rejected{background:#FFEBEE;color:#C62828;border:1px solid #FFCDD2}
+.order-actions{display:flex;gap:8px;flex-wrap:wrap}
+.act-btn{padding:8px 16px;border:none;border-radius:8px;font-weight:700;
+  cursor:pointer;font-size:.85rem;transition:.2s;display:inline-flex;
+  align-items:center;gap:6px;text-decoration:none}
+.act-approve{background:#2E7D32;color:#fff}
+.act-approve:hover{background:#1B5E20}
+.act-reject{background:#C62828;color:#fff}
+.act-reject:hover{background:#8E0000}
+.act-pay{background:#1565C0;color:#fff}
+.act-pay:hover{background:#0D47A1}
+.act-ghost{background:var(--soft);color:var(--brand-dark);border:1px solid var(--line)}
+.act-ghost:hover{background:#D7CCC8}
+.order-notes{background:#FFF3E0;border:1px solid #FFCC80;border-radius:10px;
+  padding:8px 12px;font-size:.82rem;color:#E65100}
+
+/* ---------- Auth loading screen ---------- */
+#authGate{position:fixed;inset:0;background:var(--bg);display:flex;
+  align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:2000}
+#authGate i{font-size:2rem;color:var(--brand)}
+#authGate p{color:var(--brand-dark);font-weight:600}
+
+/* ---------- Responsive ---------- */
+@media(max-width:900px){
+  .sidebar{width:72px;padding:18px 8px;align-items:center}
+  .brand{justify-content:center;padding:0 0 14px;font-size:0}
+  .brand i{font-size:1.3rem}
+  .nav-item{justify-content:center;padding:12px 0}
+  .nav-item span,.nav-label{display:none}
+  .main{margin-left:72px;padding:20px 16px 70px}
+  .form-grid{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+  .hero{padding:20px;gap:16px}
+  .avatar{width:70px;height:70px;font-size:2rem}
+  .hero-info h1{font-size:1.25rem}
+  .comm-hero .amount{font-size:2.2rem}
+}
+</style>
+</head>
+<body>
+
+<!-- Auth gate -->
+<div id="authGate">
+  <i class="fas fa-spinner fa-spin"></i>
+  <p>Checking your BMKitchen session…</p>
+</div>
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="sidebar">
+  <div class="brand"><i class="fas fa-utensils"></i><span>T-POT · BMKitchen</span></div>
+
+  <button class="nav-item active" data-tab="profile"><i class="fas fa-user-chef"></i><span>Chef Profile</span></button>
+  <button class="nav-item" data-tab="register"><i class="fas fa-circle-plus"></i><span>Register Menu</span></button>
+  <button class="nav-item" data-tab="manage"><i class="fas fa-list-check"></i><span>Manage Menu</span></button>
+  <button class="nav-item" data-tab="rotation"><i class="fas fa-calendar-week"></i><span>Meal Rotation</span></button>
+  <button class="nav-item" data-tab="commission"><i class="fas fa-coins"></i><span>Commissions</span></button>
+  <button class="nav-item" data-tab="orders"><i class="fas fa-clipboard-check"></i><span>View Orders</span></button>
+
+  <div class="nav-label">Back Office</div>
+  <a class="nav-item" href="T-POTAdmin.html"><i class="fas fa-shield-halved"></i><span>Admin Panel</span></a>
+
+  <div class="nav-label">Account</div>
+  <button class="nav-item nav-signout" id="signOutBtn"><i class="fas fa-right-from-bracket"></i><span>Sign Out</span></button>
+</aside>
+
+<!-- ================= MAIN ================= -->
+<main class="main">
+
+  <!-- ===== Hero ===== -->
+  <section class="hero">
+    <div class="avatar" id="cookAvatar">👨‍🍳</div>
+    <div class="hero-info">
+      <h1 id="cookName">Loading…</h1>
+      <div class="role" id="cookRole">Chief Cook · BMKitchen</div>
+      <p class="bio" id="cookBio">Head of BMKitchen. I plan the weekly meal rotation, keep the menu fresh, and make sure every student eats well — even on a tight budget.</p>
+      <div class="badges" id="cookBadges"></div>
+    </div>
+    <div class="hero-actions">
+      <button class="btn btn-white" id="editProfileBtn"><i class="fas fa-user-pen"></i> Edit Profile</button>
+    </div>
+  </section>
+
+  <!-- ===== Stats ===== -->
+  <section class="stats">
+    <div class="stat"><b id="statDishes">—</b><span>Dishes on Menu</span></div>
+    <div class="stat"><b id="statAvailable">—</b><span>Available Now</span></div>
+    <div class="stat"><b id="statRotation">—</b><span>Meals Scheduled</span></div>
+    <div class="stat"><b id="statToday" style="font-size:1.05rem">—</b><span id="statTodayLabel">Today's Lunch</span></div>
+  </section>
+
+  <!-- ================= TAB: REGISTER MENU ================= -->
+  <section class="tab" id="tab-register" hidden>
+    <div class="toolbar">
+      <h2>🍲 Register a New Dish</h2>
+      <button class="btn btn-ghost btn-sm" id="seedBtn"><i class="fas fa-database"></i> Seed Sample Data</button>
+    </div>
+
+    <form class="panel" id="menuForm" novalidate>
+      <div class="form-grid">
+
+        <div class="image-panel">
+          <label>Dish Image *</label>
+          <div class="row">
+            <div class="image-preview" id="addImagePreview">No image</div>
+            <div class="image-controls">
+              <div class="tab-row" id="addTabRow">
+                <button type="button" class="toggle active" data-mode="upload" data-target="add">Upload file</button>
+                <button type="button" class="toggle" data-mode="url" data-target="add">Use URL</button>
+              </div>
+              <div id="addUploadMode">
+                <label class="file-drop" id="addFileDrop">
+                  <input type="file" id="addImageFile" accept="image/*">
+                  <i class="fas fa-cloud-arrow-up"></i>
+                  <span id="addFileDropText">Click or drop an image here (max 5 MB)</span>
+                </label>
+                <div class="progress" id="addUploadProgress"><div></div></div>
+                <div class="upload-status" id="addUploadStatus"></div>
+              </div>
+              <div id="addUrlMode" hidden>
+                <input type="url" class="input" id="addImageUrl" placeholder="https://...">
+                <div class="upload-status">Paste any image URL. GitHub blob URLs are auto-converted to raw.</div>
+              </div>
+            </div>
+          </div>
+          <input type="hidden" id="addImage">
+        </div>
+
+        <div class="field">
+          <label for="addName">Name * <small style="font-weight:400;color:#A1887F;">(used as Doc ID)</small></label>
+          <input class="input" id="addName" required>
+        </div>
+        <div class="field">
+          <label for="addPrice">Price (e.g. ₦1,500) *</label>
+          <input class="input" id="addPrice" required>
+        </div>
+        <div class="field">
+          <label for="addCategory">Category *</label>
+          <select class="input" id="addCategory" required>
+            <option value="signature">Signature</option>
+            <option value="snacks">Snacks / Small Chops</option>
+            <option value="main">Main Courses</option>
+            <option value="soups">Soups &amp; Swallow</option>
+            <option value="rice">Rice Dishes</option>
+            <option value="grills">Grills &amp; BBQ</option>
+            <option value="seafood">Seafood</option>
+            <option value="pasta">Pasta &amp; Noodles</option>
+            <option value="pastries">Pastries &amp; Cakes</option>
+            <option value="breakfast">Breakfast</option>
+            <option value="desserts">Desserts</option>
+            <option value="salads">Salads</option>
+            <option value="sides">Sides &amp; Extras</option>
+            <option value="Tea">Tea &amp; Coffee</option>
+            <option value="drinks">Drinks &amp; Beverages</option>
+            <option value="cocktails">Cocktails &amp; Mocktails</option>
+            <option value="specials">Chef's Specials</option>
+            <option value="kids">Kids Meals</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="addServing">Serving Size</label>
+          <input class="input" id="addServing" placeholder="1-2 persons">
+        </div>
+        <div class="field">
+          <label for="addPrep">Prep Time</label>
+          <select class="input" id="addPrep">
+            <option value="10-15 mins">10-15 mins</option>
+            <option value="15-20 mins" selected>15-20 mins</option>
+            <option value="20-30 mins">20-30 mins</option>
+            <option value="30-45 mins">30-45 mins</option>
+            <option value="45-60 mins">45-60 mins</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="addSpice">Spice Level</label>
+          <select class="input" id="addSpice">
+            <option value="None">None</option>
+            <option value="Mild">Mild</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Hot">Hot</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="addOrderTime">Order Time</label>
+          <input class="input" id="addOrderTime" placeholder="e.g., 8:00 AM - 10:00 PM">
+        </div>
+        <div class="field">
+          <label for="addTags">Tags (comma separated)</label>
+          <input class="input" id="addTags" placeholder="Spicy, Popular">
+        </div>
+
+        <div class="field full">
+          <label>Popularity (Star Rating)</label>
+          <div class="star-rating" id="addStarRating">
+            <span class="star" data-value="1">★</span>
+            <span class="star" data-value="2">★</span>
+            <span class="star" data-value="3">★</span>
+            <span class="star" data-value="4">★</span>
+            <span class="star" data-value="5">★</span>
+            <button type="button" class="star-clear" id="addStarClear">clear (null)</button>
+            <span class="star-readout" id="addStarReadout">Not rated</span>
+          </div>
+          <input type="hidden" id="addPopularity">
+        </div>
+
+        <div class="field full">
+          <label for="addCustomerRemark">Customer Request Remark</label>
+          <textarea class="input" id="addCustomerRemark" placeholder="e.g., 'Customers keep asking for extra pepper'"></textarea>
+        </div>
+
+        <div class="field full">
+          <label>Days Available</label>
+          <div class="days-group" id="addDaysGroup">
+            <label><input type="checkbox" value="Monday"> Mon</label>
+            <label><input type="checkbox" value="Tuesday"> Tue</label>
+            <label><input type="checkbox" value="Wednesday"> Wed</label>
+            <label><input type="checkbox" value="Thursday"> Thu</label>
+            <label><input type="checkbox" value="Friday"> Fri</label>
+            <label><input type="checkbox" value="Saturday"> Sat</label>
+            <label><input type="checkbox" value="Sunday"> Sun</label>
+          </div>
+          <div class="hint">Leave all unchecked for Mon-Sun.</div>
+        </div>
+
+        <div class="field full">
+          <label for="addDesc">Description *</label>
+          <textarea class="input" id="addDesc" rows="4" required></textarea>
+        </div>
+
+        <div class="field">
+          <label for="addAvailable">Availability</label>
+          <select class="input" id="addAvailable">
+            <option value="true">Available today</option>
+            <option value="false">Not available</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="addEmoji">Dish Icon</label>
+          <input class="input" id="addEmoji" maxlength="4" placeholder="🍛">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" type="submit" id="addSubmitBtn" style="width:100%;margin-top:16px">
+        <i class="fas fa-save"></i> Save to Database
+      </button>
+    </form>
+  </section>
+
+  <!-- ================= TAB: MANAGE MENU ================= -->
+  <section class="tab" id="tab-manage" hidden>
+    <div class="toolbar">
+      <h2>✏️ Manage Menu</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <label class="search">
+          <i class="fas fa-magnifying-glass"></i>
+          <input type="search" id="dishSearch" placeholder="Search dishes…">
+        </label>
+        <select class="input" id="dishFilter" style="height:42px;min-width:150px">
+          <option value="">All categories</option>
+          <option value="signature">Signature</option>
+          <option value="snacks">Snacks / Small Chops</option>
+          <option value="main">Main Courses</option>
+          <option value="soups">Soups &amp; Swallow</option>
+          <option value="rice">Rice Dishes</option>
+          <option value="grills">Grills &amp; BBQ</option>
+          <option value="seafood">Seafood</option>
+          <option value="pasta">Pasta &amp; Noodles</option>
+          <option value="pastries">Pastries &amp; Cakes</option>
+          <option value="breakfast">Breakfast</option>
+          <option value="desserts">Desserts</option>
+          <option value="salads">Salads</option>
+          <option value="sides">Sides &amp; Extras</option>
+          <option value="Tea">Tea &amp; Coffee</option>
+          <option value="drinks">Drinks &amp; Beverages</option>
+          <option value="cocktails">Cocktails &amp; Mocktails</option>
+          <option value="specials">Chef's Specials</option>
+          <option value="kids">Kids Meals</option>
+          <option value="other">Other</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="manageAddBtn">
+          <i class="fas fa-plus"></i> Add New Item
+        </button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Image</th>
+            <th>Name (Doc ID)</th>
+            <th>Price</th>
+            <th>Category</th>
+            <th>Days Available</th>
+            <th>Order Time</th>
+            <th>Popularity</th>
+            <th>Customer Request</th>
+            <th>Available</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="manageTableBody">
+          <tr><td colspan="10" style="text-align:center;padding:30px;color:#A1887F">
+            <i class="fas fa-spinner fa-spin"></i> Loading…
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= TAB: WEEKLY ROTATION ================= -->
+  <section class="tab" id="tab-rotation" hidden>
+    <div class="toolbar">
+      <h2>🗓️ Weekly Meal Rotation</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" id="clearWeekBtn"><i class="fas fa-eraser"></i> Clear Week</button>
+        <button class="btn btn-ghost btn-sm" id="autoFillBtn"><i class="fas fa-wand-magic-sparkles"></i> Auto-fill</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>🍳 Breakfast</th>
+            <th>🍛 Lunch</th>
+            <th>🍽️ Dinner</th>
+          </tr>
+        </thead>
+        <tbody id="rotationBody">
+          <tr><td colspan="4" style="padding:30px;text-align:center;color:#A1887F">
+            <i class="fas fa-spinner fa-spin"></i> Loading rotation…
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sticky-bar">
+      <span class="hint" id="rotationHint">Pick a dish for each meal slot, then save.</span>
+      <button class="btn btn-primary" id="saveRotationBtn">
+        <i class="fas fa-save"></i> Save Rotation
+      </button>
+    </div>
+  </section>
+
+  <!-- ================= TAB: COMMISSIONS ================= -->
+  <section class="tab" id="tab-commission" hidden>
+    <div class="comm-hero">
+      <div>
+        <div class="label">Available Balance (Realized)</div>
+        <div class="amount" id="commBalanceAmount">₦0.00</div>
+        <div class="sub" id="commBalanceSub">No realized commission yet</div>
+      </div>
+      <div class="actions">
+        <button class="btn-withdraw" id="commWithdrawBtn" disabled>
+          <i class="fas fa-hand-holding-usd"></i> Withdraw
+        </button>
+        <button class="btn-refresh-hero" id="commRefreshBtn">
+          <i class="fas fa-sync-alt"></i> Refresh
+        </button>
+      </div>
+    </div>
+
+    <div class="note-bar">
+      <i class="fas fa-info-circle"></i>
+      <span>Balance = commission earned from <strong>actual sales</strong>. Records with no sales show ₦0 until items are sold.</span>
+    </div>
+
+    <div class="comm-stats">
+      <div class="comm-stat"><div class="lbl">Open Records</div><div class="num" id="commStatOpenCount">0</div></div>
+      <div class="comm-stat"><div class="lbl">Open Items</div><div class="num" id="commStatOpenItems">0</div></div>
+      <div class="comm-stat"><div class="lbl">Units Sold (Open)</div><div class="num" id="commStatUnitsSold">0</div></div>
+      <div class="comm-stat"><div class="lbl">Total Earned</div><div class="num" id="commStatTotalEarned">₦0</div></div>
+      <div class="comm-stat"><div class="lbl">Total Withdrawn</div><div class="num" id="commStatTotalWithdrawn">₦0</div></div>
+    </div>
+
+    <div class="comm-tabs">
+      <button class="comm-tab active" data-ctab="open"><i class="fas fa-hourglass-half"></i> Open Commissions</button>
+      <button class="comm-tab" data-ctab="history"><i class="fas fa-history"></i> Withdraw History</button>
+      <button class="comm-tab" data-ctab="records"><i class="fas fa-list"></i> All Records</button>
+    </div>
+
+    <div class="table-wrap" id="commOpenWrap">
+      <div class="empty"><i class="fas fa-spinner fa-spin"></i> Loading…</div>
+    </div>
+    <div class="table-wrap" id="commHistoryWrap" hidden>
+      <div class="empty"><i class="fas fa-spinner fa-spin"></i> Loading…</div>
+    </div>
+    <div class="table-wrap" id="commRecordsWrap" hidden>
+      <div class="empty"><i class="fas fa-spinner fa-spin"></i> Loading…</div>
+    </div>
+  </section>
+
+  <!-- ================= TAB: ORDERS ================= -->
+  <section class="tab" id="tab-orders" hidden>
+
+    <div class="stats" style="margin-top:0">
+      <div class="stat" style="border-left:5px solid #E65100"><b id="ordStatPending">0</b><span>Pending</span></div>
+      <div class="stat" style="border-left:5px solid #2E7D32"><b id="ordStatApproved">0</b><span>Approved</span></div>
+      <div class="stat" style="border-left:5px solid #1565C0"><b id="ordStatPaid">0</b><span>Paid</span></div>
+      <div class="stat" style="border-left:5px solid #C62828"><b id="ordStatRejected">0</b><span>Rejected</span></div>
+    </div>
+
+    <div class="toolbar">
+      <h2>📋 Customer Order Approvals</h2>
+      <div class="comm-tabs" style="margin:0">
+        <button class="comm-tab active" data-ostatus="pending">Pending <span id="ordTabPending">0</span></button>
+        <button class="comm-tab" data-ostatus="approved">Approved <span id="ordTabApproved">0</span></button>
+        <button class="comm-tab" data-ostatus="paid">Paid <span id="ordTabPaid">0</span></button>
+        <button class="comm-tab" data-ostatus="rejected">Rejected <span id="ordTabRejected">0</span></button>
+        <button class="comm-tab" data-ostatus="all">All <span id="ordTabAll">0</span></button>
+      </div>
+    </div>
+
+    <div id="ordersWrap">
+      <div class="empty"><i class="fas fa-spinner fa-spin"></i> Loading orders…</div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= MODAL: EDIT DISH ================= -->
+<div class="overlay" id="dishModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="dishModalTitle">Edit Dish</h2>
+      <button class="x-btn" type="button" id="closeDishModal" aria-label="Close">&times;</button>
+    </div>
+
+    <form id="dishForm" novalidate>
+      <input type="hidden" id="dId">
+      <div class="form-grid">
+
+        <div class="image-panel">
+          <label>Dish Image *</label>
+          <div class="row">
+            <div class="image-preview" id="editImagePreview">No image</div>
+            <div class="image-controls">
+              <div class="tab-row" id="editTabRow">
+                <button type="button" class="toggle active" data-mode="upload" data-target="edit">Upload file</button>
+                <button type="button" class="toggle" data-mode="url" data-target="edit">Use URL</button>
+              </div>
+              <div id="editUploadMode">
+                <label class="file-drop" id="editFileDrop">
+                  <input type="file" id="editImageFile" accept="image/*">
+                  <i class="fas fa-cloud-arrow-up"></i>
+                  <span id="editFileDropText">Click or drop an image here (max 5 MB)</span>
+                </label>
+                <div class="progress" id="editUploadProgress"><div></div></div>
+                <div class="upload-status" id="editUploadStatus"></div>
+              </div>
+              <div id="editUrlMode" hidden>
+                <input type="url" class="input" id="editImageUrl" placeholder="https://...">
+                <div class="upload-status">Paste any image URL. GitHub blob URLs are auto-converted to raw.</div>
+              </div>
+            </div>
+          </div>
+          <input type="hidden" id="dImage">
+        </div>
+
+        <div class="field">
+          <label for="dName">Name *</label>
+          <input class="input" id="dName" required>
+        </div>
+        <div class="field">
+          <label for="dPrice">Price *</label>
+          <input class="input" id="dPrice" required>
+        </div>
+        <div class="field">
+          <label for="dCategory">Category *</label>
+          <select class="input" id="dCategory" required>
+            <option value="signature">Signature</option>
+            <option value="snacks">Snacks / Small Chops</option>
+            <option value="main">Main Courses</option>
+            <option value="soups">Soups &amp; Swallow</option>
+            <option value="rice">Rice Dishes</option>
+            <option value="grills">Grills &amp; BBQ</option>
+            <option value="seafood">Seafood</option>
+            <option value="pasta">Pasta &amp; Noodles</option>
+            <option value="pastries">Pastries &amp; Cakes</option>
+            <option value="breakfast">Breakfast</option>
+            <option value="desserts">Desserts</option>
+            <option value="salads">Salads</option>
+            <option value="sides">Sides &amp; Extras</option>
+            <option value="Tea">Tea &amp; Coffee</option>
+            <option value="drinks">Drinks &amp; Beverages</option>
+            <option value="cocktails">Cocktails &amp; Mocktails</option>
+            <option value="specials">Chef's Specials</option>
+            <option value="kids">Kids Meals</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dServing">Serving Size</label>
+          <input class="input" id="dServing">
+        </div>
+        <div class="field">
+          <label for="dPrep">Prep Time</label>
+          <select class="input" id="dPrep">
+            <option value="10-15 mins">10-15 mins</option>
+            <option value="15-20 mins" selected>15-20 mins</option>
+            <option value="20-30 mins">20-30 mins</option>
+            <option value="30-45 mins">30-45 mins</option>
+            <option value="45-60 mins">45-60 mins</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dSpice">Spice Level</label>
+          <select class="input" id="dSpice">
+            <option value="None">None</option>
+            <option value="Mild">Mild</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Hot">Hot</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dOrderTime">Order Time</label>
+          <input class="input" id="dOrderTime">
+        </div>
+        <div class="field">
+          <label for="dTags">Tags (comma separated)</label>
+          <input class="input" id="dTags">
+        </div>
+
+        <div class="field full">
+          <label>Popularity (Star Rating)</label>
+          <div class="star-rating" id="editStarRating">
+            <span class="star" data-value="1">★</span>
+            <span class="star" data-value="2">★</span>
+            <span class="star" data-value="3">★</span>
+            <span class="star" data-value="4">★</span>
+            <span class="star" data-value="5">★</span>
+            <button type="button" class="star-clear" id="editStarClear">clear (null)</button>
+            <span class="star-readout" id="editStarReadout">Not rated</span>
+          </div>
+          <input type="hidden" id="dPopularity">
+        </div>
+
+        <div class="field full">
+          <label for="dCustomerRemark">Customer Request Remark</label>
+          <textarea class="input" id="dCustomerRemark"></textarea>
+        </div>
+
+        <div class="field full">
+          <label>Days Available</label>
+          <div class="days-group" id="editDaysGroup">
+            <label><input type="checkbox" value="Monday"> Mon</label>
+            <label><input type="checkbox" value="Tuesday"> Tue</label>
+            <label><input type="checkbox" value="Wednesday"> Wed</label>
+            <label><input type="checkbox" value="Thursday"> Thu</label>
+            <label><input type="checkbox" value="Friday"> Fri</label>
+            <label><input type="checkbox" value="Saturday"> Sat</label>
+            <label><input type="checkbox" value="Sunday"> Sun</label>
+          </div>
+        </div>
+
+        <div class="field full">
+          <label for="dDesc">Description *</label>
+          <textarea class="input" id="dDesc" rows="4" required></textarea>
+        </div>
+        <div class="field">
+          <label for="dAvailable">Availability</label>
+          <select class="input" id="dAvailable">
+            <option value="true">Available today</option>
+            <option value="false">Not available</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dEmoji">Dish Icon</label>
+          <input class="input" id="dEmoji" maxlength="4">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" type="submit" id="dishSaveBtn" style="width:100%;margin-top:16px">
+        <i class="fas fa-save"></i> Save Changes
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= MODAL: EDIT PROFILE ================= -->
+<div class="overlay" id="profileModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Edit Chef Profile</h2>
+      <button class="x-btn" type="button" id="closeProfileModal" aria-label="Close">&times;</button>
+    </div>
+    <form id="profileForm" novalidate>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="pName">Full Name *</label>
+          <input class="input" id="pName" required>
+        </div>
+        <div class="field full">
+          <label for="pEmail">Email</label>
+          <input class="input" id="pEmail" disabled>
+          <div class="hint">Email is tied to your sign-in account and cannot be changed here.</div>
+        </div>
+        <div class="field">
+          <label for="pRole">Job Title</label>
+          <input class="input" id="pRole">
+        </div>
+        <div class="field">
+          <label for="pEmoji">Avatar</label>
+          <input class="input" id="pEmoji" maxlength="4">
+        </div>
+        <div class="field">
+          <label for="pShift">Shift</label>
+          <input class="input" id="pShift">
+        </div>
+        <div class="field">
+          <label for="pExt">Extension</label>
+          <input class="input" id="pExt">
+        </div>
+        <div class="field full">
+          <label for="pBio">Bio</label>
+          <textarea class="input" id="pBio"></textarea>
+        </div>
+      </div>
+      <button class="btn btn-primary" type="submit" style="width:100%">
+        <i class="fas fa-save"></i> Save Profile
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= MODAL: WITHDRAW ================= -->
+<div class="overlay" id="commWithdrawModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-head">
+      <h2><i class="fas fa-hand-holding-usd"></i> Confirm Withdrawal</h2>
+      <button class="x-btn" type="button" id="closeCommWithdraw" aria-label="Close">&times;</button>
+    </div>
+    <div id="commWithdrawSummary" style="background:var(--soft);border-radius:12px;padding:16px;margin-bottom:18px"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-ghost" id="commCancelWithdraw" style="flex:1"><i class="fas fa-times"></i> Cancel</button>
+      <button class="btn btn-primary" id="commConfirmWithdraw" style="flex:1"><i class="fas fa-check"></i> Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL: REJECT ORDER ================= -->
+<div class="overlay" id="rejectOrderModal">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-head">
+      <h2><i class="fas fa-times-circle" style="color:var(--danger)"></i> Reject Order</h2>
+      <button class="x-btn" type="button" id="closeRejectModal" aria-label="Close">&times;</button>
+    </div>
+    <p style="font-size:.9rem;color:var(--ink);margin-bottom:12px;">
+      Let the customer know why this order is being rejected (optional):
+    </p>
+    <textarea class="input" id="rejectReason" placeholder="e.g. Item out of stock, please choose another" style="min-height:90px"></textarea>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn btn-ghost" id="cancelRejectBtn" style="flex:1"><i class="fas fa-times"></i> Cancel</button>
+      <button class="btn btn-danger" id="confirmRejectBtn" style="flex:1"><i class="fas fa-check"></i> Reject Order</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   Firebase Setup
+========================================================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyDRKWldl8_NSAek4na-H-SQWjUBrxt26iI",
+  authDomain: "tpot.com.ng",
+  projectId: "t-pot-60c3d",
+  storageBucket: "t-pot-60c3d.firebasestorage.app",
+  messagingSenderId: "272048176539",
+  appId: "1:272048176539:web:d73d09a39171c8ef12753e"
+};
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db   = firebase.firestore();
+const FV   = firebase.firestore.FieldValue;
+
+/* ---------- Kitchen / workspace constants ---------- */
+const KITCHEN_ID = 'BMKitchen';
+const WORKSPACE  = 'T-POT';
+
+const kitchenRef    = db.collection('kitchens').doc(KITCHEN_ID);
+const menuRef       = kitchenRef.collection('menuItems');
+const rotationRef   = kitchenRef.collection('mealRotation').doc('current');
+const commissionRef = kitchenRef.collection('chefCommissions');
+const withdrawRef   = kitchenRef.collection('chefWithdrawals');
+const ordersRef     = kitchenRef.collection('orders');
+
+/* =========================================================
+   Utilities
+========================================================= */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function naira(n) {
+  if (typeof n === 'string') {
+    const s = n.trim();
+    if (s.startsWith('₦')) return s;
+    const num = Number(s.replace(/[₦,\s]/g, ''));
+    if (!isNaN(num)) return '₦' + num.toLocaleString();
+    return s || '₦0';
+  }
+  return '₦' + Number(n || 0).toLocaleString();
+}
+
+let toastTimer;
+function toast(msg, isError = false) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.toggle('error', isError);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+const GITHUB_RAW_BASE = "https://raw.githubusercontent.com/bajmathfoundation-dot/TPOT-images/main/";
+const PLACEHOLDER = GITHUB_RAW_BASE + "dishes/placeholder.jpg";
+
+function resolveImageUrl(v) {
+  if (!v || typeof v !== 'string') return PLACEHOLDER;
+  const s = v.trim();
+  if (!s) return PLACEHOLDER;
+  if (/^https?:\/\/raw\.githubusercontent\.com\//i.test(s)) return s;
+  const blob = s.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i);
+  if (blob) {
+    const [, u, r, b, p] = blob;
+    return `https://raw.githubusercontent.com/${u}/${r}/${b}/${p}`;
+  }
+  if (/^https?:\/\//i.test(s)) return s;
+  const clean = s.replace(/^\/+/, '');
+  return clean.includes('/') ? GITHUB_RAW_BASE + clean : GITHUB_RAW_BASE + "dishes/" + clean;
+}
+
+function docIdFromName(name) {
+  return String(name || '')
+    .trim().toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 100) || '';
+}
+
+async function uploadToGitHub(file, suggestedName) {
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Image is larger than 5 MB. Please compress it first.');
+  }
+  const fd = new FormData();
+  fd.append('image', file);
+  fd.append('dishName', suggestedName || file.name.replace(/\.[^.]+$/, ''));
+  const res = await fetch('/api/upload', { method: 'POST', body: fd });
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok || !data.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+  return data.url;
+}
+
+function popularityToStars(val) {
+  if (val === null || val === undefined || val === '' || isNaN(Number(val))) {
+    return '<span class="none">Not rated</span>';
+  }
+  const n = Math.max(0, Math.min(5, Math.round(Number(val))));
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return d.toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+
+/* =========================================================
+   App state
+========================================================= */
+const DAYS = [
+  { key:'monday',    label:'Monday' },
+  { key:'tuesday',   label:'Tuesday' },
+  { key:'wednesday', label:'Wednesday' },
+  { key:'thursday',  label:'Thursday' },
+  { key:'friday',    label:'Friday' },
+  { key:'saturday',  label:'Saturday' },
+  { key:'sunday',    label:'Sunday' }
+];
+const MEALS = [
+  { key:'breakfast', label:'Breakfast' },
+  { key:'lunch',     label:'Lunch' },
+  { key:'dinner',    label:'Dinner' }
+];
+
+const state = {
+  user: null,
+  profileRef: null,
+  dishes: [],
+  rotation: {},
+  profile: {},
+  filter: '',
+  category: '',
+  rotationDirty: false,
+  commissions: [],
+  withdrawals: [],
+  orders: [],
+  orderStatus: 'pending',
+  rejectTargetId: null
+};
+
+/* =========================================================
+   Auth gate
+========================================================= */
+let profileUnsub = null;
+
+auth.onAuthStateChanged(async user => {
+  if (!user) {
+    window.location.replace('ChefAuth.html');
+    return;
+  }
+
+  state.user = user;
+  state.profileRef = db.collection('staffProfiles').doc(user.uid);
+
+  try {
+    const snap = await state.profileRef.get();
+    if (!snap.exists) {
+      await state.profileRef.set({
+        name: user.displayName || (user.email ? user.email.split('@')[0] : 'Chef'),
+        email: user.email || '',
+        kitchenId: KITCHEN_ID,
+        workspace: WORKSPACE,
+        role: 'Chief Cook · BMKitchen',
+        emoji: '👨‍🍳',
+        shift: '6:00 — 16:00',
+        ext: 'Ext. 204',
+        bio: 'Head of BMKitchen. I plan the weekly meal rotation, keep the menu fresh, and make sure every student eats well — even on a tight budget.',
+        createdAt: FV.serverTimestamp(),
+        updatedAt: FV.serverTimestamp()
+      });
+    }
+  } catch (err) {
+    console.warn('Profile bootstrap:', err);
+  }
+
+  if (profileUnsub) profileUnsub();
+  profileUnsub = state.profileRef.onSnapshot(snap => {
+    state.profile = snap.exists ? snap.data() : {};
+    if (!state.profile.email && user.email) state.profile.email = user.email;
+    renderProfile();
+  }, err => console.warn('Profile listener:', err));
+
+  $('#authGate').hidden = true;
+
+  renderProfile();
+  renderStats();
+  showTab('register');
+});
+
+/* Sign out */
+$('#signOutBtn').addEventListener('click', async () => {
+  if (!confirm('Sign out of BMKitchen?')) return;
+  try {
+    await auth.signOut();
+  } catch (err) {
+    console.error(err);
+    toast('Sign out failed: ' + err.message, true);
+  }
+});
+
+/* =========================================================
+   Tabs
+========================================================= */
+function showTab(name) {
+  $$('.nav-item[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  $$('.tab').forEach(s => s.hidden = s.id !== 'tab-' + name);
+  if (name === 'manage') renderManageTable();
+  if (name === 'commission') refreshCommission();
+  if (name === 'orders') listenOrders();
+  if (name === 'profile') window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$$('[data-tab]').forEach(btn => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+
+/* =========================================================
+   Profile
+========================================================= */
+function fallbackProfile() {
+  const u = state.user || {};
+  const email = u.email || '';
+  const guessed = u.displayName
+    || (email ? email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Chef');
+  return {
+    name: guessed,
+    email: email,
+    kitchenId: KITCHEN_ID,
+    workspace: WORKSPACE,
+    role: 'Chief Cook · BMKitchen',
+    emoji: '👨‍🍳',
+    shift: '6:00 — 16:00',
+    ext: 'Ext. 204',
+    bio: 'Head of BMKitchen. I plan the weekly meal rotation, keep the menu fresh, and make sure every student eats well — even on a tight budget.'
+  };
+}
+
+function renderProfile() {
+  const p = { ...fallbackProfile(), ...state.profile };
+
+  $('#cookAvatar').textContent = p.emoji || '👨‍🍳';
+  $('#cookName').textContent   = p.name || 'Chef';
+  $('#cookRole').textContent   = p.role || 'Chief Cook · BMKitchen';
+  $('#cookBio').textContent    = p.bio || '';
+
+  $('#cookBadges').innerHTML = `
+    <span class="badge gold"><i class="fas fa-crown"></i> Head of Kitchen</span>
+    <span class="badge"><i class="fas fa-kitchen-set"></i> ${esc(KITCHEN_ID)}</span>
+    <span class="badge"><i class="fas fa-store"></i> ${esc(WORKSPACE)}</span>
+    ${p.email ? `<span class="badge"><i class="fas fa-envelope"></i> ${esc(p.email)}</span>` : ''}
+    ${p.shift ? `<span class="badge"><i class="fas fa-clock"></i> Shift: ${esc(p.shift)}</span>` : ''}
+    ${p.ext   ? `<span class="badge"><i class="fas fa-phone"></i> ${esc(p.ext)}</span>` : ''}
+  `;
+}
+
+const profileModal = $('#profileModal');
+$('#editProfileBtn').addEventListener('click', () => {
+  const p = { ...fallbackProfile(), ...state.profile };
+  $('#pName').value  = p.name;
+  $('#pEmail').value = p.email || (state.user?.email || '');
+  $('#pRole').value  = p.role;
+  $('#pEmoji').value = p.emoji;
+  $('#pShift').value = p.shift;
+  $('#pExt').value   = p.ext;
+  $('#pBio').value   = p.bio;
+  profileModal.classList.add('open');
+});
+$('#closeProfileModal').addEventListener('click', () => profileModal.classList.remove('open'));
+
+$('#profileForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!state.profileRef) return toast('Not signed in', true);
+
+  const data = {
+    name:  $('#pName').value.trim(),
+    email: state.user?.email || $('#pEmail').value.trim(),
+    kitchenId: KITCHEN_ID,
+    workspace: WORKSPACE,
+    role:  $('#pRole').value.trim(),
+    emoji: $('#pEmoji').value.trim() || '👨‍🍳',
+    shift: $('#pShift').value.trim(),
+    ext:   $('#pExt').value.trim(),
+    bio:   $('#pBio').value.trim(),
+    updatedAt: FV.serverTimestamp()
+  };
+  if (!data.name) return toast('Name is required', true);
+
+  try {
+    await state.profileRef.set(data, { merge: true });
+    if (state.user && state.user.displayName !== data.name) {
+      try { await state.user.updateProfile({ displayName: data.name }); } catch (_) {}
+    }
+    profileModal.classList.remove('open');
+    toast('Profile updated');
+  } catch (err) {
+    console.error(err);
+    toast('Could not save profile: ' + err.message, true);
+  }
+});
+
+/* =========================================================
+   Menu listener
+========================================================= */
+menuRef.onSnapshot(snap => {
+  state.dishes = snap.docs
+    .map(d => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+
+  renderStats();
+  rebuildRotationOptions();
+  if (!$('#tab-manage').hidden) renderManageTable();
+}, err => {
+  console.error('Menu listener:', err);
+  $('#manageTableBody').innerHTML = `<tr><td colspan="10" style="text-align:center;color:red;padding:30px;">Could not load the menu. Check Firestore permissions.</td></tr>`;
+});
+
+/* =========================================================
+   Seed sample data
+========================================================= */
+const SAMPLE_DISHES = [
+  { name: "Signature Kibabs", price: "₦2,500", category: "signature", description: "Tender beef skewers with special spices", image: "dishes/meat-kibab.jpg", tags: ["Popular","Spicy"], serving: "1 person", prepTime: "15-20 mins", popularity: 5, customerRemark: "Customers ask for extra pepper.", spiceLevel: "Medium", daysAvailable: "Monday, Tuesday, Wednesday, Thursday, Friday, Saturday", orderTime: "4:00 PM - 10:00 PM", available: true, date: "2026-01-01" },
+  { name: "Pounded Yam", price: "₦3,000", category: "main", description: "Served with egusi or vegetable soup", image: "dishes/pounded-yam.jpg", tags: ["Best Seller","Traditional"], serving: "2 persons", prepTime: "20-30 mins", popularity: 5, customerRemark: "", spiceLevel: "Mild", daysAvailable: "Mon-Sun", orderTime: "11:00 AM - 9:00 PM", available: true, date: "2026-01-01" },
+  { name: "Pepper Soup", price: "₦2,000", category: "soups", description: "Spicy cow leg pepper soup", image: "dishes/pepper-soup.jpg", tags: ["Hot","Spicy"], serving: "1 person", prepTime: "15-20 mins", popularity: 4, customerRemark: "Requested hot & spicy.", spiceLevel: "Hot", daysAvailable: "Friday, Saturday, Sunday", orderTime: "6:00 PM - 11:00 PM", available: true, date: "2026-01-01" },
+  { name: "Tea", price: "₦2,000", category: "Tea", description: "Hot tea with milk and sugar", image: "dishes/tea.jpg", tags: ["Hot"], serving: "1 person", prepTime: "10-15 mins", popularity: null, customerRemark: "", spiceLevel: "None", daysAvailable: "Mon-Sun", orderTime: "7:00 AM - 10:00 AM", available: true, date: "2026-01-01" },
+  { name: "Loaded Chips", price: "₦1,800", category: "snacks", description: "Crispy chips with cheese and beef", image: "dishes/loaded-chips.jpg", tags: ["Snack","Cheesy"], serving: "1 person", prepTime: "10-15 mins", popularity: 4, customerRemark: "", spiceLevel: "Mild", daysAvailable: "Mon-Sun", orderTime: "12:00 PM - 9:00 PM", available: true, date: "2026-01-01" },
+  { name: "Special Rice", price: "₦2,800", category: "main", description: "Spiced rice with grilled chicken", image: "dishes/special-rice.jpg", tags: ["Popular"], serving: "1-2 persons", prepTime: "20-30 mins", popularity: 5, customerRemark: "Customers love the grilled chicken.", spiceLevel: "Medium", daysAvailable: "Mon-Sun", orderTime: "11:00 AM - 9:00 PM", available: true, date: "2026-01-01" },
+  { name: "Masa & Cowleg", price: "₦2,500", category: "signature", description: "Rice cakes with rich cow leg soup", image: "dishes/masa-cowleg.jpg", tags: ["Traditional","Best Seller"], serving: "2 persons", prepTime: "30-45 mins", popularity: 5, customerRemark: "", spiceLevel: "Medium", daysAvailable: "Friday, Saturday, Sunday", orderTime: "5:00 PM - 10:00 PM", available: true, date: "2026-01-01" }
+];
+
+$('#seedBtn').addEventListener('click', async () => {
+  if (!confirm('This will add sample menu items (keyed by name). Continue?')) return;
+  try {
+    const batch = db.batch();
+    SAMPLE_DISHES.forEach(item => {
+      const id = docIdFromName(item.name) || `item_${Date.now()}`;
+      batch.set(menuRef.doc(id), {
+        ...item,
+        kitchenId: KITCHEN_ID,
+        workspace: WORKSPACE,
+        lastUpdated: new Date().toISOString()
+      });
+    });
+    await batch.commit();
+    toast(`${SAMPLE_DISHES.length} sample items added`);
+  } catch (err) {
+    console.error(err);
+    toast('Seeding failed: ' + err.message, true);
+  }
+});
+
+/* =========================================================
+   Shared helpers — image uploader + star widget + days
+========================================================= */
+function setupImageUploader(target) {
+  const preview   = $(`#${target}ImagePreview`);
+  const hidden    = $(`#${target === 'add' ? 'addImage' : 'dImage'}`);
+  const urlInput  = $(`#${target}ImageUrl`);
+  const fileInput = $(`#${target}ImageFile`);
+  const dropZone  = $(`#${target}FileDrop`);
+  const dropText  = $(`#${target}FileDropText`);
+  const status    = $(`#${target}UploadStatus`);
+  const progress  = $(`#${target}UploadProgress`);
+  const progressBar = progress.querySelector('div');
+  const uploadBox = $(`#${target}UploadMode`);
+  const urlBox    = $(`#${target}UrlMode`);
+  const tabRow    = $(`#${target}TabRow`);
+
+  tabRow.querySelectorAll('.toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabRow.querySelectorAll('.toggle').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const mode = btn.dataset.mode;
+      uploadBox.hidden = mode !== 'upload';
+      urlBox.hidden    = mode !== 'url';
+      if (mode === 'url') urlInput.value = hidden.value || '';
+    });
+  });
+
+  function setPreview(url) {
+    if (url) {
+      preview.style.backgroundImage = `url('${resolveImageUrl(url)}')`;
+      preview.textContent = '';
+    } else {
+      preview.style.backgroundImage = '';
+      preview.textContent = 'No image';
+    }
+  }
+
+  urlInput.addEventListener('input', () => {
+    const v = urlInput.value.trim();
+    hidden.value = v;
+    setPreview(v);
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) handleFile(fileInput.files[0]);
+  });
+
+  ['dragenter','dragover'].forEach(ev => dropZone.addEventListener(ev, e => {
+    e.preventDefault(); dropZone.classList.add('dragover');
+  }));
+  ['dragleave','drop'].forEach(ev => dropZone.addEventListener(ev, e => {
+    e.preventDefault(); dropZone.classList.remove('dragover');
+  }));
+  dropZone.addEventListener('drop', e => {
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+
+  async function handleFile(file) {
+    if (!file.type.startsWith('image/')) { setStatus('Please choose an image file.', 'error'); return; }
+    setPreview(URL.createObjectURL(file));
+    dropText.textContent = file.name;
+    setStatus('Uploading to GitHub…');
+    progress.classList.add('active');
+    progressBar.style.width = '35%';
+    try {
+      const nameInput = $(`#${target === 'add' ? 'addName' : 'dName'}`).value;
+      const rawUrl = await uploadToGitHub(file, nameInput || file.name);
+      progressBar.style.width = '100%';
+      hidden.value = rawUrl;
+      urlInput.value = rawUrl;
+      setPreview(rawUrl);
+      setStatus('Uploaded successfully.', 'ok');
+      dropText.textContent = 'Image uploaded — click or drop to replace';
+    } catch (err) {
+      console.error(err);
+      setStatus(err.message || 'Upload failed.', 'error');
+      progressBar.style.width = '0';
+    } finally {
+      setTimeout(() => { progress.classList.remove('active'); progressBar.style.width = '0'; }, 800);
+    }
+  }
+
+  function setStatus(msg, kind) {
+    status.textContent = msg;
+    status.className = 'upload-status' + (kind ? ' ' + kind : '');
+  }
+
+  return {
+    setValue(url) {
+      hidden.value = url || '';
+      urlInput.value = /^https?:\/\//i.test(url) ? url : '';
+      setPreview(url);
+      dropText.textContent = url
+        ? 'Image loaded — click or drop to replace'
+        : 'Click or drop an image here (max 5 MB)';
+      setStatus('');
+      tabRow.querySelectorAll('.toggle').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === 'upload');
+      });
+      uploadBox.hidden = false;
+      urlBox.hidden = true;
+      fileInput.value = '';
+    }
+  };
+}
+
+function setupStars(containerId, inputId, readoutId, clearBtnId) {
+  const starEls = Array.from(document.querySelectorAll(`#${containerId} .star`));
+  const starInput = $(`#${inputId}`);
+  const starRead  = $(`#${readoutId}`);
+
+  function render(val) {
+    const n = (val === null || val === undefined || val === '') ? null : Number(val);
+    starEls.forEach(el => {
+      const v = Number(el.dataset.value);
+      el.classList.toggle('filled', n !== null && v <= n);
+    });
+    starInput.value = n === null ? '' : n;
+    starRead.textContent = n === null ? 'Not rated' : `${n} / 5 ★`;
+  }
+
+  starEls.forEach(el => el.addEventListener('click', () => render(Number(el.dataset.value))));
+  const clearBtn = $(`#${clearBtnId}`);
+  if (clearBtn) clearBtn.addEventListener('click', () => render(null));
+  return { render };
+}
+
+function getSelectedDays(groupId) {
+  const checkboxes = document.querySelectorAll(`#${groupId} input[type="checkbox"]:checked`);
+  const days = Array.from(checkboxes).map(cb => cb.value);
+  return days.length > 0 ? days.join(', ') : 'Mon-Sun';
+}
+function setCheckboxesFromDays(groupId, daysString) {
+  const checkboxes = document.querySelectorAll(`#${groupId} input[type="checkbox"]`);
+  checkboxes.forEach(cb => cb.checked = false);
+  if (!daysString || daysString === 'Mon-Sun') return;
+  const daysArray = daysString.split(',').map(d => d.trim());
+  checkboxes.forEach(cb => { if (daysArray.includes(cb.value)) cb.checked = true; });
+}
+
+const addUploader  = setupImageUploader('add');
+const editUploader = setupImageUploader('edit');
+const addStars  = setupStars('addStarRating',  'addPopularity', 'addStarReadout',  'addStarClear');
+const editStars = setupStars('editStarRating', 'dPopularity',   'editStarReadout', 'editStarClear');
+
+/* =========================================================
+   Register form
+========================================================= */
+$('#menuForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const imageValue = $('#addImage').value.trim();
+  if (!imageValue) return toast('Please upload an image.', true);
+  const nameValue = $('#addName').value.trim();
+  const docId = docIdFromName(nameValue);
+  if (!docId) return toast('Name must contain letters or numbers to build a Doc ID.', true);
+
+  const tags = $('#addTags').value.split(',').map(t => t.trim()).filter(t => t);
+  const popRaw = $('#addPopularity').value.trim();
+  const popularity = popRaw === '' ? null : Number(popRaw);
+
+  const data = {
+    name: nameValue,
+    price: $('#addPrice').value.trim(),
+    description: $('#addDesc').value.trim(),
+    image: imageValue,
+    category: $('#addCategory').value,
+    tags: tags,
+    date: new Date().toISOString().split('T')[0],
+    available: $('#addAvailable').value === 'true',
+    serving: $('#addServing').value.trim() || '1 person',
+    prepTime: $('#addPrep').value,
+    popularity: popularity,
+    customerRemark: $('#addCustomerRemark').value.trim(),
+    spiceLevel: $('#addSpice').value,
+    daysAvailable: getSelectedDays('addDaysGroup'),
+    orderTime: $('#addOrderTime').value.trim() || '8:00 AM - 10:00 PM',
+    emoji: $('#addEmoji').value.trim() || '🍽️',
+    kitchenId: KITCHEN_ID,
+    workspace: WORKSPACE,
+    createdBy: state.user?.uid || null,
+    lastUpdated: new Date().toISOString()
+  };
+  if (!data.description) return toast('Description is required.', true);
+
+  const btn = $('#addSubmitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+  try {
+    const ref = menuRef.doc(docId);
+    const existing = await ref.get();
+    if (existing.exists) {
+      if (!confirm(`An item named "${nameValue}" already exists (Doc ID: ${docId}).\nOverwrite it?`)) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Save to Database';
+        return;
+      }
+    }
+    await ref.set(data);
+    $('#menuForm').reset();
+    $('#addAvailable').value = 'true';
+    addUploader.setValue('');
+    addStars.render(null);
+    document.querySelectorAll('#addDaysGroup input').forEach(cb => cb.checked = false);
+    toast(`"${nameValue}" saved`);
+  } catch (err) {
+    console.error(err);
+    toast('Could not save: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-save"></i> Save to Database';
+  }
+});
+
+/* =========================================================
+   Manage table
+========================================================= */
+function filteredDishes() {
+  const q = state.filter.trim().toLowerCase();
+  const c = state.category;
+  return state.dishes.filter(d => {
+    const okCat = !c || d.category === c;
+    const okQ = !q ||
+      (d.name || '').toLowerCase().includes(q) ||
+      (d.description || '').toLowerCase().includes(q) ||
+      (d.tags || []).join(' ').toLowerCase().includes(q);
+    return okCat && okQ;
+  });
+}
+
+function renderManageTable() {
+  const body = $('#manageTableBody');
+  if (!state.dishes.length) {
+    body.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:30px;color:#A1887F">No menu items found. Click "Add New Item" to create one.</td></tr>';
+    return;
+  }
+  const list = filteredDishes();
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:30px;color:#A1887F">No dishes match your filters.</td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(item => {
+    const thumb = resolveImageUrl(item.image);
+    const remark = (item.customerRemark || '').trim();
+    return `
+      <tr>
+        <td><div style="width:56px;height:42px;border-radius:6px;background:#F5EFE6 center/cover no-repeat;border:1px solid #D7CCC8;background-image:url('${thumb}');"></div></td>
+        <td><strong>${esc(item.name || '')}</strong><br><small style="color:#A1887F;">${esc(item.id)}</small></td>
+        <td>${esc(item.price || '')}</td>
+        <td>${esc(item.category || '')}</td>
+        <td>${esc(item.daysAvailable || 'Mon-Sun')}</td>
+        <td>${esc(item.orderTime || '8AM-10PM')}</td>
+        <td class="stars-cell">${popularityToStars(item.popularity)}</td>
+        <td class="remark-cell">${remark ? esc(remark) : '<span style="color:#A1887F;font-style:italic;">—</span>'}</td>
+        <td>
+          <button class="btn btn-sm btn-ghost" data-action="toggle" data-id="${esc(item.id)}">
+            ${item.available ? '✅ Yes' : '❌ No'}
+          </button>
+        </td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-sm btn-ghost" data-action="edit" data-id="${esc(item.id)}">Edit</button>
+          <button class="btn btn-sm btn-danger" data-action="del" data-id="${esc(item.id)}">Delete</button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+$('#manageTableBody').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const dish = state.dishes.find(d => d.id === btn.dataset.id);
+  if (!dish) return;
+  if (btn.dataset.action === 'edit')   openDishModal(dish);
+  if (btn.dataset.action === 'del')    deleteDish(dish);
+  if (btn.dataset.action === 'toggle') toggleDish(dish);
+});
+
+$('#dishSearch').addEventListener('input', e => { state.filter = e.target.value; renderManageTable(); });
+$('#dishFilter').addEventListener('change', e => { state.category = e.target.value; renderManageTable(); });
+$('#manageAddBtn').addEventListener('click', () => showTab('register'));
+
+/* =========================================================
+   Edit dish modal
+========================================================= */
+const dishModal = $('#dishModal');
+function openDishModal(dish) {
+  $('#dishModalTitle').textContent = 'Edit Dish';
+  $('#dId').value          = dish.id;
+  $('#dName').value        = dish.name || '';
+  $('#dCategory').value    = dish.category || 'signature';
+  $('#dPrice').value       = dish.price ?? '';
+  $('#dServing').value     = dish.serving || '';
+  $('#dPrep').value        = dish.prepTime || '15-20 mins';
+  $('#dSpice').value       = dish.spiceLevel || 'Medium';
+  $('#dOrderTime').value   = dish.orderTime || '';
+  $('#dTags').value        = (dish.tags || []).join(', ');
+  $('#dEmoji').value       = dish.emoji || '';
+  $('#dAvailable').value   = dish.available ? 'true' : 'false';
+  $('#dDesc').value        = dish.description || '';
+  $('#dCustomerRemark').value = dish.customerRemark || '';
+  editStars.render(dish.popularity ?? null);
+  editUploader.setValue(dish.image || '');
+  setCheckboxesFromDays('editDaysGroup', dish.daysAvailable || '');
+  dishModal.classList.add('open');
+  $('#dName').focus();
+}
+$('#closeDishModal').addEventListener('click', () => dishModal.classList.remove('open'));
+dishModal.addEventListener('click', e => { if (e.target === dishModal) dishModal.classList.remove('open'); });
+
+$('#dishForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const oldDocId = $('#dId').value;
+  const nameValue = $('#dName').value.trim();
+  const newDocId = docIdFromName(nameValue);
+  if (!newDocId) return toast('Name must contain letters or numbers to build a Doc ID.', true);
+  const imageValue = $('#dImage').value.trim();
+  if (!imageValue) return toast('Please provide an image.', true);
+
+  const tags = $('#dTags').value.split(',').map(t => t.trim()).filter(t => t);
+  const popRaw = $('#dPopularity').value.trim();
+  const popularity = popRaw === '' ? null : Number(popRaw);
+
+  const data = {
+    name: nameValue,
+    price: $('#dPrice').value.trim(),
+    description: $('#dDesc').value.trim(),
+    image: imageValue,
+    category: $('#dCategory').value,
+    tags: tags,
+    available: $('#dAvailable').value === 'true',
+    serving: $('#dServing').value.trim() || '1 person',
+    prepTime: $('#dPrep').value,
+    popularity: popularity,
+    customerRemark: $('#dCustomerRemark').value.trim(),
+    spiceLevel: $('#dSpice').value,
+    daysAvailable: getSelectedDays('editDaysGroup'),
+    orderTime: $('#dOrderTime').value.trim() || '8:00 AM - 10:00 PM',
+    emoji: $('#dEmoji').value.trim() || '🍽️',
+    kitchenId: KITCHEN_ID,
+    workspace: WORKSPACE,
+    lastUpdated: new Date().toISOString()
+  };
+  if (!data.description) return toast('Description is required.', true);
+
+  const btn = $('#dishSaveBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+  try {
+    if (newDocId === oldDocId) {
+      await menuRef.doc(oldDocId).update(data);
+    } else {
+      const newRef = menuRef.doc(newDocId);
+      const existing = await newRef.get();
+      if (existing.exists) {
+        toast(`An item with Doc ID "${newDocId}" already exists. Choose a different name.`, true);
+        return;
+      }
+      await newRef.set(data);
+      await menuRef.doc(oldDocId).delete();
+    }
+    dishModal.classList.remove('open');
+    toast('Dish updated');
+  } catch (err) {
+    console.error(err);
+    toast('Update failed: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-save"></i> Save Changes';
+  }
+});
+
+async function toggleDish(dish) {
+  try {
+    await menuRef.doc(dish.id).update({ available: !dish.available, lastUpdated: new Date().toISOString() });
+    toast(`${dish.name} marked ${dish.available ? 'unavailable' : 'available'}`);
+  } catch (err) { console.error(err); toast('Could not update availability', true); }
+}
+
+async function deleteDish(dish) {
+  if (!confirm(`Delete "${dish.name}" from the menu?`)) return;
+  try { await menuRef.doc(dish.id).delete(); toast('Dish deleted'); }
+  catch (err) { console.error(err); toast('Delete failed: ' + err.message, true); }
+}
+
+/* =========================================================
+   Weekly Meal Rotation
+========================================================= */
+rotationRef.onSnapshot(snap => {
+  if (!state.rotationDirty) {
+    state.rotation = snap.exists ? (snap.data().week || {}) : {};
+    renderRotation();
+    renderStats();
+  }
+}, err => { console.warn('Rotation listener:', err); renderRotation(); });
+
+function todaysKey() {
+  const idx = new Date().getDay();
+  return DAYS[(idx + 6) % 7].key;
+}
+
+function renderRotation() {
+  const body = $('#rotationBody');
+  const today = todaysKey();
+  body.innerHTML = DAYS.map(day => {
+    const row = state.rotation[day.key] || {};
+    return `
+      <tr class="${day.key === today ? 'today' : ''}">
+        <td class="day-cell">${day.label}${day.key === today ? ' • today' : ''}</td>
+        ${MEALS.map(m => `
+          <td>
+            <select class="rot-select ${row[m.key] ? 'filled' : ''}" data-day="${day.key}" data-meal="${m.key}">
+              <option value="">— none —</option>
+              ${optionList(row[m.key])}
+            </select>
+          </td>
+        `).join('')}
+      </tr>
+    `;
+  }).join('');
+  body.querySelectorAll('.rot-select').forEach(sel => sel.addEventListener('change', onRotationChange));
+  updateRotationHint();
+}
+
+function optionList(selectedId) {
+  return state.dishes.map(d =>
+    `<option value="${d.id}" ${d.id === selectedId ? 'selected' : ''}>
+       ${esc(d.name)}${d.available ? '' : ' (unavailable)'}
+     </option>`
+  ).join('');
+}
+
+function onRotationChange(e) {
+  const sel = e.target;
+  state.rotation[sel.dataset.day] = state.rotation[sel.dataset.day] || {};
+  state.rotation[sel.dataset.day][sel.dataset.meal] = sel.value;
+  state.rotationDirty = true;
+  sel.classList.toggle('filled', !!sel.value);
+  updateRotationHint();
+  renderStats();
+}
+
+function rebuildRotationOptions() {
+  document.querySelectorAll('.rot-select').forEach(sel => {
+    const current = sel.value;
+    sel.innerHTML = `<option value="">— none —</option>${optionList(current)}`;
+  });
+}
+
+function updateRotationHint() {
+  const filled = countScheduled();
+  $('#rotationHint').textContent = state.rotationDirty
+    ? `${filled} of 21 meal slots filled — unsaved changes.`
+    : `${filled} of 21 meal slots filled.`;
+}
+
+function countScheduled() {
+  return DAYS.reduce((total, d) => {
+    const row = state.rotation[d.key] || {};
+    return total + MEALS.filter(m => row[m.key]).length;
+  }, 0);
+}
+
+$('#saveRotationBtn').addEventListener('click', async () => {
+  const btn = $('#saveRotationBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+  try {
+    await rotationRef.set({
+      week: state.rotation,
+      kitchenId: KITCHEN_ID,
+      workspace: WORKSPACE,
+      updatedBy: (state.profile.name || state.user?.email || 'Chief Cook'),
+      updatedAt: FV.serverTimestamp()
+    }, { merge: true });
+    state.rotationDirty = false;
+    updateRotationHint();
+    toast('Weekly rotation saved');
+  } catch (err) {
+    console.error(err);
+    toast('Could not save rotation: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-save"></i> Save Rotation';
+  }
+});
+
+$('#clearWeekBtn').addEventListener('click', () => {
+  if (!confirm('Clear all 21 meal slots for this week?')) return;
+  state.rotation = {};
+  state.rotationDirty = true;
+  renderRotation();
+  renderStats();
+  toast('Week cleared — remember to save');
+});
+
+$('#autoFillBtn').addEventListener('click', () => {
+  const pool = state.dishes.filter(d => d.available);
+  if (!pool.length) return toast('No available dishes to auto-fill', true);
+  state.rotation = {};
+  DAYS.forEach((day, i) => {
+    state.rotation[day.key] = {};
+    MEALS.forEach((meal, j) => {
+      state.rotation[day.key][meal.key] = pool[(i * 3 + j) % pool.length].id;
+    });
+  });
+  state.rotationDirty = true;
+  renderRotation();
+  renderStats();
+  toast('Week auto-filled — review and save');
+});
+
+/* =========================================================
+   Stats
+========================================================= */
+function renderStats() {
+  const available = state.dishes.filter(d => d.available).length;
+  const scheduled = countScheduled();
+  $('#statDishes').textContent    = state.dishes.length;
+  $('#statAvailable').textContent = available;
+  $('#statRotation').textContent  = `${scheduled}/21`;
+  const today = todaysKey();
+  const lunchId = (state.rotation[today] || {}).lunch;
+  const lunch = state.dishes.find(d => d.id === lunchId);
+  $('#statToday').textContent = lunch ? lunch.name : 'Not set';
+  $('#statTodayLabel').textContent = `Today's Lunch (${DAYS.find(d => d.key === today).label})`;
+}
+
+/* =========================================================
+   Commissions
+========================================================= */
+async function refreshCommission() {
+  try {
+    const [cSnap, wSnap] = await Promise.all([commissionRef.get(), withdrawRef.get()]);
+    state.commissions = cSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    state.withdrawals = wSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderCommission();
+  } catch (err) {
+    console.error('Commission load error:', err);
+    $('#commOpenWrap').innerHTML = `<div class="empty"><i class="fas fa-triangle-exclamation"></i> Could not load commissions.</div>`;
+  }
+}
+
+function renderCommission() {
+  const openItems = state.commissions.filter(c => !c.withdrawn);
+  const realized = openItems.reduce((s, c) => s + Number(c.commissionEarned || 0), 0);
+  const totalEarned = state.commissions.reduce((s, c) => s + Number(c.commissionEarned || 0), 0);
+  const totalWithdrawn = state.withdrawals.reduce((s, w) => s + Number(w.amount || 0), 0);
+  const unitsSold = openItems.reduce((s, c) => s + Number(c.unitsSold || 0), 0);
+
+  $('#commBalanceAmount').textContent = naira(realized);
+  $('#commBalanceSub').textContent = realized > 0
+    ? `Realized from ${openItems.length} open record${openItems.length === 1 ? '' : 's'}`
+    : 'No realized commission yet';
+  $('#commWithdrawBtn').disabled = realized <= 0;
+
+  $('#commStatOpenCount').textContent = openItems.length;
+  $('#commStatOpenItems').textContent = openItems.length;
+  $('#commStatUnitsSold').textContent = unitsSold;
+  $('#commStatTotalEarned').textContent = naira(totalEarned);
+  $('#commStatTotalWithdrawn').textContent = naira(totalWithdrawn);
+
+  renderCommTable('#commOpenWrap', openItems);
+  renderCommHistory();
+  renderCommTable('#commRecordsWrap', state.commissions);
+}
+
+function renderCommTable(selector, rows) {
+  const wrap = $(selector);
+  if (!rows.length) {
+    wrap.innerHTML = `<div class="empty"><i class="fas fa-inbox"></i> Nothing here yet.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table>
+      <thead>
+        <tr><th>Item</th><th>Units Sold</th><th>Commission / Unit</th><th>Commission Earned</th><th>Status</th></tr>
+      </thead>
+      <tbody>${rows.map(c => {
+        const earned = Number(c.commissionEarned || 0);
+        const sold = Number(c.unitsSold || 0);
+        const pill = earned > 0
+          ? (c.withdrawn ? '<span class="pill pill-paid">Withdrawn</span>' : '<span class="pill pill-open">Open</span>')
+          : '<span class="pill pill-nosales">No Sales</span>';
+        return `
+          <tr>
+            <td>${esc(c.itemName || c.name || '—')}</td>
+            <td>${sold}</td>
+            <td>${naira(c.commissionPerUnit || 0)}</td>
+            <td class="commission-amt">${naira(earned)}</td>
+            <td>${pill}</td>
+          </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+}
+
+function renderCommHistory() {
+  const wrap = $('#commHistoryWrap');
+  if (!state.withdrawals.length) {
+    wrap.innerHTML = `<div class="empty"><i class="fas fa-inbox"></i> No withdrawals yet.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table>
+      <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead>
+      <tbody>${state.withdrawals.map(w => `
+        <tr>
+          <td>${esc(w.date || '—')}</td>
+          <td>${naira(w.amount)}</td>
+          <td>${esc(w.method || '—')}</td>
+          <td><span class="pill pill-paid">Paid</span></td>
+        </tr>`).join('')}</tbody>
+    </table>`;
+}
+
+$('#commRefreshBtn').addEventListener('click', refreshCommission);
+
+$$('.comm-tab[data-ctab]').forEach(tab => {
+  tab.addEventListener('click', () => {
+    $$('.comm-tab[data-ctab]').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const which = tab.dataset.ctab;
+    $('#commOpenWrap').hidden    = which !== 'open';
+    $('#commHistoryWrap').hidden = which !== 'history';
+    $('#commRecordsWrap').hidden = which !== 'records';
+  });
+});
+
+/* Withdraw modal */
+const commWithdrawModal = $('#commWithdrawModal');
+$('#commWithdrawBtn').addEventListener('click', () => {
+  const openItems = state.commissions.filter(c => !c.withdrawn);
+  const realized = openItems.reduce((s, c) => s + Number(c.commissionEarned || 0), 0);
+  if (realized <= 0) return toast('Nothing to withdraw', true);
+  $('#commWithdrawSummary').innerHTML = `
+    <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Open records</span><b>${openItems.length}</b></div>
+    <div style="display:flex;justify-content:space-between;padding:10px 0 0;border-top:1px dashed var(--line);margin-top:8px;font-weight:800"><span>Total</span><span class="commission-amt">${naira(realized)}</span></div>
+  `;
+  commWithdrawModal.classList.add('open');
+});
+$('#closeCommWithdraw').addEventListener('click', () => commWithdrawModal.classList.remove('open'));
+$('#commCancelWithdraw').addEventListener('click', () => commWithdrawModal.classList.remove('open'));
+commWithdrawModal.addEventListener('click', e => { if (e.target === commWithdrawModal) commWithdrawModal.classList.remove('open'); });
+
+$('#commConfirmWithdraw').addEventListener('click', async () => {
+  const openItems = state.commissions.filter(c => !c.withdrawn);
+  const realized = openItems.reduce((s, c) => s + Number(c.commissionEarned || 0), 0);
+  if (realized <= 0) return;
+  const btn = $('#commConfirmWithdraw');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing…';
+  try {
+    const batch = db.batch();
+    openItems.forEach(c => {
+      batch.update(commissionRef.doc(c.id), { withdrawn: true, withdrawnAt: FV.serverTimestamp() });
+    });
+    batch.set(withdrawRef.doc(), {
+      amount: realized,
+      method: 'Bank Transfer',
+      date: new Date().toISOString().split('T')[0],
+      kitchenId: KITCHEN_ID,
+      workspace: WORKSPACE,
+      withdrawnBy: state.user?.uid || null,
+      createdAt: FV.serverTimestamp()
+    });
+    await batch.commit();
+    commWithdrawModal.classList.remove('open');
+    toast(`Withdrew ${naira(realized)}`);
+    refreshCommission();
+  } catch (err) {
+    console.error(err);
+    toast('Withdraw failed: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-check"></i> Confirm';
+  }
+});
+
+/* =========================================================
+   Orders
+========================================================= */
+let ordersUnsub = null;
+
+function listenOrders() {
+  const wrap = $('#ordersWrap');
+  if (!wrap) return;
+  if (ordersUnsub) return;
+  wrap.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i> Loading orders…</div>';
+  ordersUnsub = ordersRef.orderBy('createdAt', 'desc').limit(500)
+    .onSnapshot(snap => {
+      state.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      updateOrderCounts();
+      renderOrders();
+    }, err => {
+      console.error('Orders listener:', err);
+      wrap.innerHTML = `<div class="empty"><i class="fas fa-triangle-exclamation"></i> Could not load orders: ${esc(err.message)}</div>`;
+    });
+}
+
+function updateOrderCounts() {
+  const counts = { pending:0, approved:0, paid:0, rejected:0, all: state.orders.length };
+  state.orders.forEach(o => {
+    const st = (o.status || 'pending').toLowerCase();
+    if (counts[st] !== undefined) counts[st]++;
+  });
+  $('#ordStatPending').textContent  = counts.pending;
+  $('#ordStatApproved').textContent = counts.approved;
+  $('#ordStatPaid').textContent     = counts.paid;
+  $('#ordStatRejected').textContent = counts.rejected;
+  $('#ordTabPending').textContent   = counts.pending;
+  $('#ordTabApproved').textContent  = counts.approved;
+  $('#ordTabPaid').textContent      = counts.paid;
+  $('#ordTabRejected').textContent  = counts.rejected;
+  $('#ordTabAll').textContent       = counts.all;
+}
+
+function renderOrders() {
+  const wrap = $('#ordersWrap');
+  const filtered = state.orderStatus === 'all'
+    ? state.orders
+    : state.orders.filter(o => (o.status || 'pending').toLowerCase() === state.orderStatus);
+
+  if (!filtered.length) {
+    wrap.innerHTML = `<div class="empty"><i class="fas fa-inbox"></i> No ${state.orderStatus === 'all' ? '' : state.orderStatus + ' '}orders right now.</div>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="orders-grid">${filtered.map(renderOrderCard).join('')}</div>`;
+  wireOrderButtons();
+}
+
+function orderStatusPill(status) {
+  const map = {
+    pending:  { cls:'pill-pending',  icon:'fa-hourglass-half', label:'Pending' },
+    approved: { cls:'pill-approved', icon:'fa-check-circle',   label:'Approved' },
+    paid:     { cls:'pill-paid',     icon:'fa-credit-card',    label:'Paid' },
+    rejected: { cls:'pill-rejected', icon:'fa-times-circle',   label:'Rejected' }
+  };
+  const m = map[status] || map.pending;
+  return `<span class="status-pill ${m.cls}"><i class="fas ${m.icon}"></i> ${m.label}</span>`;
+}
+
+function renderOrderCard(o) {
+  const status = (o.status || 'pending').toLowerCase();
+  const img = resolveImageUrl(o.itemImage);
+  const ref = o.paymentRef || '—';
+
+  let actions = '';
+  if (status === 'pending') {
+    actions = `
+      <button class="act-btn act-approve" data-approve="${esc(o.id)}"><i class="fas fa-check"></i> Approve</button>
+      <button class="act-btn act-reject" data-reject="${esc(o.id)}"><i class="fas fa-times"></i> Reject</button>
+      <a class="act-btn act-ghost" href="PaymentDetails.html?order=${esc(o.id)}" target="_blank"><i class="fas fa-eye"></i> Preview</a>
+    `;
+  } else if (status === 'approved') {
+    actions = `
+      <a class="act-btn act-pay" href="PaymentDetails.html?order=${esc(o.id)}" target="_blank"><i class="fas fa-external-link-alt"></i> Open Payment Page</a>
+      <button class="act-btn act-reject" data-reject="${esc(o.id)}"><i class="fas fa-times"></i> Reject</button>
+    `;
+  } else if (status === 'paid') {
+    actions = `
+      <a class="act-btn act-pay" href="PaymentDetails.html?order=${esc(o.id)}" target="_blank"><i class="fas fa-receipt"></i> View Payment Page</a>
+      <button class="act-btn act-ghost" data-confirm-paid="${esc(o.id)}"><i class="fas fa-check-double"></i> Confirm Payment</button>
+    `;
+  } else if (status === 'rejected') {
+    actions = `
+      <a class="act-btn act-ghost" href="PaymentDetails.html?order=${esc(o.id)}" target="_blank"><i class="fas fa-eye"></i> View</a>
+    `;
+  }
+
+  const rejectedNote = (status === 'rejected' && o.rejectionReason)
+    ? `<div class="order-notes"><i class="fas fa-info-circle"></i> <strong>Rejection reason:</strong> ${esc(o.rejectionReason)}</div>`
+    : '';
+  const paidNote = (status === 'paid' && o.paidAt)
+    ? `<div class="order-notes" style="background:#E3F2FD;border-color:#90CAF9;color:#1565C0;">
+         <i class="fas fa-credit-card"></i> <strong>Payment reported at:</strong> ${esc(formatDate(o.paidAt))}
+       </div>`
+    : '';
+
+  return `
+    <div class="order-card">
+      <div class="order-top">
+        <div class="order-item">
+          <div class="order-thumb" style="background-image:url('${esc(img)}')"></div>
+          <div>
+            <div class="order-title">${esc(o.itemName || 'Untitled')}</div>
+            <div class="order-sub">${esc(o.itemPrice || '')} ${o.qty && o.qty > 1 ? '× ' + o.qty : ''}</div>
+          </div>
+        </div>
+        ${orderStatusPill(status)}
+      </div>
+
+      <div class="order-meta">
+        <div class="row"><span class="k">Customer:</span><span class="v">${esc(o.userName || '—')}</span></div>
+        <div class="row"><span class="k">Phone:</span><span class="v">${esc(o.userPhone || '—')}</span></div>
+        <div class="row"><span class="k">Email:</span><span class="v">${esc(o.userEmail || '—')}</span></div>
+        <div class="row"><span class="k">Payment Ref:</span><span class="v ref">${esc(ref)}</span></div>
+        <div class="row"><span class="k">Ordered:</span><span class="v">${esc(formatDate(o.createdAt))}</span></div>
+        <div class="row"><span class="k">Order ID:</span><span class="v" style="font-family:monospace;font-size:.75rem;">${esc(o.id)}</span></div>
+      </div>
+
+      ${rejectedNote}
+      ${paidNote}
+
+      <div class="order-actions">${actions}</div>
+    </div>
+  `;
+}
+
+function wireOrderButtons() {
+  $$('[data-approve]').forEach(btn => btn.addEventListener('click', () => approveOrder(btn.dataset.approve)));
+  $$('[data-reject]').forEach(btn  => btn.addEventListener('click', () => openRejectModal(btn.dataset.reject)));
+  $$('[data-confirm-paid]').forEach(btn => btn.addEventListener('click', () => confirmPaidOrder(btn.dataset.confirmPaid)));
+}
+
+async function approveOrder(orderId) {
+  if (!confirm('Approve this order? The customer will see bank details immediately.')) return;
+  try {
+    await ordersRef.doc(orderId).update({
+      status: 'approved',
+      approvedAt: new Date().toISOString()
+    });
+    toast('Order approved — customer can now pay');
+  } catch (err) {
+    console.error(err);
+    toast('Approve failed: ' + err.message, true);
+  }
+}
+
+async function confirmPaidOrder(orderId) {
+  if (!confirm('Confirm this payment as received? Mark the order as completed.')) return;
+  try {
+    await ordersRef.doc(orderId).update({
+      status: 'completed',
+      completedAt: new Date().toISOString()
+    });
+    toast('Payment confirmed — order marked completed');
+  } catch (err) {
+    console.error(err);
+    toast('Confirm failed: ' + err.message, true);
+  }
+}
+
+const rejectOrderModal = $('#rejectOrderModal');
+function openRejectModal(orderId) {
+  state.rejectTargetId = orderId;
+  $('#rejectReason').value = '';
+  rejectOrderModal.classList.add('open');
+}
+$('#closeRejectModal').addEventListener('click', () => { rejectOrderModal.classList.remove('open'); state.rejectTargetId = null; });
+$('#cancelRejectBtn').addEventListener('click', () => { rejectOrderModal.classList.remove('open'); state.rejectTargetId = null; });
+rejectOrderModal.addEventListener('click', e => {
+  if (e.target === rejectOrderModal) { rejectOrderModal.classList.remove('open'); state.rejectTargetId = null; }
+});
+
+$('#confirmRejectBtn').addEventListener('click', async () => {
+  if (!state.rejectTargetId) return;
+  const reason = $('#rejectReason').value.trim() || 'Rejected by kitchen';
+  try {
+    await ordersRef.doc(state.rejectTargetId).update({
+      status: 'rejected',
+      rejectionReason: reason,
+      rejectedAt: new Date().toISOString()
+    });
+    rejectOrderModal.classList.remove('open');
+    state.rejectTargetId = null;
+    toast('Order rejected');
+  } catch (err) {
+    console.error(err);
+    toast('Reject failed: ' + err.message, true);
+  }
+});
+
+$$('.comm-tab[data-ostatus]').forEach(tab => {
+  tab.addEventListener('click', () => {
+    $$('.comm-tab[data-ostatus]').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    state.orderStatus = tab.dataset.ostatus;
+    renderOrders();
+  });
+});
+
+/* =========================================================
+   Global modal close
+========================================================= */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  dishModal.classList.remove('open');
+  profileModal.classList.remove('open');
+  commWithdrawModal.classList.remove('open');
+  rejectOrderModal.classList.remove('open');
+});
+</script>
+</body>
+</html>
